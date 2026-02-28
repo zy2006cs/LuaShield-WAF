@@ -118,7 +118,7 @@ function _M.check(ctx, config)
     
 
     if ctx.headers then
-        local check_headers = {"User-Agent", "Referer", "X-Forwarded-For"}
+        local check_headers = {"Referer", "X-Forwarded-For"}
         for _, h in ipairs(check_headers) do
             if ctx.headers[h] then
                 table.insert(targets, ctx.headers[h])

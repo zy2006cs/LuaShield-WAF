@@ -28,6 +28,8 @@
 | 🔐 **编码绕过检测** | 检测多重编码、Unicode、UTF-7 等绕过手法 | ✅ |
 | ⚡ **智能限流** | 令牌桶算法，多级阈值，自动封禁 | ✅ |
 | 📋 **IP 黑白名单** | 支持 CIDR 格式 | ✅ |
+| 🌐 **全局白名单** | 支持后缀、URI、IP 级跳过 WAF | ✅ |
+| 📦 **Multipart 防护** | 严格校验文件上传结构和后缀 | ✅ |
 | 📊 **攻击日志** | JSON 格式按天分割，支持 ELK 集成 | ✅ |
 
 ---
@@ -265,15 +267,28 @@ sudo systemctl restart openresty
 
 local _M = {
     -- 全局配置
-    global = {
         waf_enable = true,      -- WAF 总开关
         mode = "block",         -- block | monitor | bypass
         debug = false,          -- 调试模式
-        fail_open = true        -- WAF 出错时是否放行
+        fail_open = true,       -- WAF 出错时是否放行
+        
+        -- 全局白名单 (跳过所有 WAF 检查)
+        whitelist = {
+            extensions = {"js", "css", "png", "jpg", "jpeg", "gif", "ico", "svg", "webp"},
+            uris = {"/health", "/metrics", "/static/", "/assets/"},
+            ips = {"127.0.0.1"}
+        }
     },
     
     -- 模块配置
     modules = {
+        -- Multipart 安全防护
+        multipart_guard = {
+            enable = true,
+            max_parts = 10,
+            black_extensions = {".php", ".jsp", ".py", ".sh"}
+        },
+        
         -- IP 过滤
         ip_filter = {
             enable = true,
@@ -464,6 +479,7 @@ cat /var/log/waf/attack_*.log | jq -r '.client_ip' | sort | uniq -c | sort -rn
 │   │   └── response.lua
 │   ├── modules/              # 安全模块
 │   │   ├── ip_filter.lua
+│   │   ├── multipart_guard.lua   # Multipart 防护
 │   │   ├── rate_limit.lua
 │   │   ├── sql_injection.lua
 │   │   ├── xss.lua

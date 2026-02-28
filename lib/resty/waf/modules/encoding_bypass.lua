@@ -147,7 +147,9 @@ local function collect_targets(ctx, config)
     end
     
 
-    if config.check_body ~= false and ctx.body then
+    -- Skip multipart/form-data body (handled by multipart_guard)
+    local content_type = ctx.content_type or ""
+    if config.check_body ~= false and ctx.body and not content_type:find("multipart/form-data", 1, true) then
         table.insert(targets, ctx.body)
         for k, v in pairs(ctx.post_args or {}) do
             if type(v) == "table" then
@@ -162,7 +164,7 @@ local function collect_targets(ctx, config)
     
 
     if config.check_headers ~= false and ctx.headers then
-        local check_headers = {"User-Agent", "Referer", "Cookie", "X-Forwarded-For"}
+        local check_headers = {"Referer", "Cookie", "X-Forwarded-For"}
         for _, h in ipairs(check_headers) do
             if ctx.headers[h] then
                 table.insert(targets, ctx.headers[h])
@@ -190,7 +192,8 @@ function _M.check(ctx, config)
 
     if config.deep_decode then
         for _, target in ipairs(targets) do
-            if target and target ~= "" then
+            -- Skip Base64 Image Data
+            if target and target ~= "" and not target:match("^data:image/[%w%+]+;base64,") then
                 local has_enc, enc_type = codec.has_encoding(target)
                 if has_enc then
                     local decoded = codec.decode_all(target)
@@ -207,7 +210,7 @@ function _M.check(ctx, config)
                             "select.*from",
                             "union.*select",
                             "; *cat ",
-                            "|.*sh"
+                            "\\|.*sh"
                         }
                         
                         for _, pattern in ipairs(suspicious_patterns) do

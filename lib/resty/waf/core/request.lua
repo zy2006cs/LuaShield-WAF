@@ -70,6 +70,47 @@ local function get_post_args()
                 post_args = data
             end
         end
+    elseif content_type:find("multipart/form-data", 1, true) then
+        local body = get_body()
+        if body then
+            local boundary = content_type:match("boundary=([^;]+)")
+            if boundary then
+                -- Simple multipart parser
+                boundary = "--" .. boundary
+                local parts = {}
+                local start_pos = 1
+                
+                while true do
+                    local s, e = body:find(boundary, start_pos, true)
+                    if not s then break end
+                    
+                    if start_pos > 1 then
+                        local part = body:sub(start_pos, s - 1)
+                        local header_end = part:find("\r\n\r\n", 1, true)
+                        
+                        if header_end then
+                            local headers = part:sub(1, header_end - 1)
+                            local content = part:sub(header_end + 4, -3) -- remove trailing \r\n
+                            
+                            local name = headers:match('name="([^"]+)"')
+                            local filename = headers:match('filename="([^"]+)"')
+                            
+                            if name then
+                                if filename then
+                                    -- For files, we only inspect the filename to avoid false positives on binary content
+                                    post_args[name] = filename
+                                else
+                                    -- For regular fields, we keep the content
+                                    post_args[name] = content
+                                end
+                            end
+                        end
+                    end
+                    
+                    start_pos = e + 3 -- skip boundary + \r\n
+                end
+            end
+        end
     end
     
     return post_args

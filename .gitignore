@@ -24,7 +24,6 @@ venv/
 # Test files (not for production)
 a.py
 test_waf.py
-
 # Documentation (separate repo or built docs)
 docs/
 nginx/

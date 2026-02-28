@@ -10,10 +10,49 @@ local _M = {
         mode = "block",        -- block | monitor | bypass
         debug = false,
         fail_open = true,      -- WAF 出错时是否放行
+        
+        -- 全局白名单 (跳过所有 WAF 检查)
+        whitelist = {
+            -- 静态资源扩展名
+            extensions = {
+                "js", "css", "png", "jpg", "jpeg", "gif", "ico", 
+                "svg", "woff", "woff2", "ttf", "eot", "webp",
+                "mp4", "mp3", "pdf", "zip", "map"
+            },
+            -- 白名单 URI (支持前缀匹配)
+            uris = {
+                "/health", 
+                "/metrics",
+                "/static/",
+                "/assets/"
+            },
+            -- 白名单 IP
+            ips = {
+                "127.0.0.1"
+            }
+        }
     },
     
     -- 模块开关
     modules = {
+        -- Multipart 安全防护
+        multipart_guard = {
+            enable = true,
+            max_parts = 10,           -- 最大分段数
+            max_boundary_len = 70,    -- Boundary 最大长度
+            check_filename = true,    -- 检查文件名后缀
+            check_content_type = true,-- 检查 Content-Type 伪造
+            check_pollution = true,   -- 检查参数污染
+            check_chunked = true,     -- 拦截 Chunked 传输
+            check_content = true,     -- 检查前 1KB 内容
+            
+            -- 禁止上传的文件后缀
+            black_extensions = {
+                ".php", ".php5", ".phtml", ".jsp", ".jspx", 
+                ".asp", ".aspx", ".asa", ".asax", ".py", ".sh", ".bash"
+            }
+        },
+
         ip_filter = {
             enable = true,
             whitelist_file = "conf/ip_whitelist.txt",

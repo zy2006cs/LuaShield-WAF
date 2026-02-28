@@ -27,6 +27,7 @@ function _M:init()
 
     local module_list = {
         { name = "ip_filter", path = "resty.waf.modules.ip_filter" },
+        { name = "multipart_guard", path = "resty.waf.modules.multipart_guard" },
         { name = "rate_limit", path = "resty.waf.modules.rate_limit" },
         { name = "encoding_bypass", path = "resty.waf.modules.encoding_bypass" },
         { name = "sql_injection", path = "resty.waf.modules.sql_injection" },
@@ -87,6 +88,45 @@ function _M:exec()
             return ngx.exit(500)
         end
         return
+    end
+    
+    -- Global Whitelist Check
+    if config.global.whitelist then
+        local whitelist = config.global.whitelist
+        
+        -- Check IP
+        if whitelist.ips then
+            for _, ip in ipairs(whitelist.ips) do
+                if ip == ctx.client_ip then
+                    ngx.log(ngx.DEBUG, "Global Whitelist: IP match ", ip)
+                    return
+                end
+            end
+        end
+        
+        -- Check URI
+        if whitelist.uris then
+            for _, uri in ipairs(whitelist.uris) do
+                if string.sub(ctx.uri, 1, #uri) == uri then
+                    ngx.log(ngx.DEBUG, "Global Whitelist: URI match ", uri)
+                    return
+                end
+            end
+        end
+        
+        -- Check Extension
+        if whitelist.extensions then
+            local ext = ctx.uri:match("%.([^%.]+)$")
+            if ext then
+                ext = ext:lower()
+                for _, e in ipairs(whitelist.extensions) do
+                    if e == ext then
+                        ngx.log(ngx.DEBUG, "Global Whitelist: Extension match ", ext)
+                        return
+                    end
+                end
+            end
+        end
     end
     
 
